@@ -1,0 +1,47 @@
+services:
+  vllm-server:
+    container_name: vllm-server
+    cap_add:
+      - SYS_NICE
+    command: ${MODEL} --kv-cache-memory-bytes ${VLLM_CPU_KVCACHE_SPACE_GB} --dtype bfloat16
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
+    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - seccomp=unconfined
+    shm_size: 4g
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+      start_interval: 10s
+    volumes:
+      - type: bind
+        source: ${HOME}/.cache/huggingface
+        target: /root/.cache/huggingface
+        bind:
+          create_host_path: true
+
+  prometheus:
+    container_name: prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    image: ${PROMETHEUS_IMAGE_NAME}:${PROMETHEUS_IMAGE_TAG}
+    ports:
+      - "9090:9090"
+    volumes:
+      - type: bind
+        source: ./prometheus.yml
+        target: /etc/prometheus/prometheus.yml
