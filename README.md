@@ -62,3 +62,7 @@ It launches a vLLM server and runs a benchmark against it. The model can be
 overridden by setting the `MODEL` environment variable.
 
 The benchmark result is written to the hosts `./results` directory.
+
+## LICENSE
+
+See [LICENSE](LICENSE) for details.
