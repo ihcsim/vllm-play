@@ -3,12 +3,12 @@ services:
     container_name: vllm-server
     cap_add:
       - SYS_NICE
-    command: ${MODEL} --kv-cache-memory-bytes ${VLLM_CPU_KVCACHE_SPACE_GB} --dtype bfloat16
+    command: ${MODEL} --kv-cache-memory-bytes ${VLLM_CPU_KVCACHE_SPACE} --dtype bfloat16
     environment:
       HF_TOKEN: ${HF_TOKEN}
     image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "8000"
     security_opt:
       - seccomp=unconfined
     shm_size: 4g
@@ -45,3 +45,18 @@ services:
       - type: bind
         source: ./prometheus.yml
         target: /etc/prometheus/prometheus.yml
+
+jobs:
+  bench:
+    triggers:
+      manual: true
+    command: bench serve --model ${MODEL} --host vllm-server --port 8000 --dataset-name random --random-input-len 512 --random-output-len 128 --num-prompts 100 --max-concurrency 4 --percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 50,95,99 --save-result --result-dir /results
+    depends_on:
+      vllm-server:
+        condition: service_healthy
+    entrypoint: vllm
+    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+    volumes:
+      - type: bind
+        source: ./results
+        target: /results

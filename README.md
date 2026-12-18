@@ -6,6 +6,7 @@ Small project to test vLLM.
 
 * Docker Engine 29.10.1
 * Docker Compose v5.8.0
+* Enable Docker Engine job extension. See [Compose job documentation here](https://docs.docker.com/compose/how-tos/jobs/#prerequisites)
 * jq
 
 ## Quick Start
@@ -47,3 +48,17 @@ queries against it.
 
 Access Prometheus console at <http://localhost:9090>. vLLM targets should appear
 healthy in the targets page. See [METRICS.md](METRICS.md) for details on the
+metrics exposed by vLLM.
+
+## Benchmark
+
+Benchmark vLLM online serving throughput:
+
+```sh
+make bench
+```
+
+It launches a vLLM server and runs a benchmark against it. The model can be
+overridden by setting the `MODEL` environment variable.
+
+The benchmark result is written to the hosts `./results` directory.
