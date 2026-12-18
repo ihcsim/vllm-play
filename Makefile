@@ -7,7 +7,6 @@ PROMETHEUS_IMAGE_NAME ?= prom/prometheus
 PROMETHEUS_IMAGE_TAG ?= latest
 
 COMPOSE_PROJECT_NAME ?= vllm
-COMPOSE_BENCHMARK_PROJECT_NAME ?= vllm-bench
 
 .env:
 	echo -n "VLLM_IMAGE_NAME=$(VLLM_IMAGE_NAME)\n\
@@ -18,21 +17,19 @@ PROMETHEUS_IMAGE_NAME=$(PROMETHEUS_IMAGE_NAME)\n\
 PROMETHEUS_IMAGE_TAG=$(PROMETHEUS_IMAGE_TAG)" > .env
 
 compose: .env
-	docker compose --project-name $(COMPOSE_PROJECT_NAME) up
+	docker compose -p $(COMPOSE_PROJECT_NAME) up
 
 down:
-	docker compose --project-name $(COMPOSE_PROJECT_NAME) down --remove-orphans
-	docker compose --project-name $(COMPOSE_BENCHMARK_PROJECT_NAME) down --remove-orphans
+	docker compose -p $(COMPOSE_PROJECT_NAME) down --remove-orphans
 
 readiness:
-	docker compose --project-name $(COMPOSE_PROJECT_NAME) run readiness
+	docker compose -p $(COMPOSE_PROJECT_NAME) run readiness
 
 stream: .env
-	docker compose --project-name $(COMPOSE_PROJECT_NAME) run stream
+	docker compose -p $(COMPOSE_PROJECT_NAME) run stream
 
 offline: .env
-	docker compose --project-name $(COMPOSE_PROJECT_NAME) run offline
+	docker compose -p $(COMPOSE_PROJECT_NAME) run offline
 
-bench: .env
-	docker compose --project-name $(COMPOSE_BENCHMARK_PROJECT_NAME) down --remove-orphans bench
-	docker compose --project-name $(COMPOSE_BENCHMARK_PROJECT_NAME) run bench
+bench: .env down
+	docker compose -p $(COMPOSE_PROJECT_NAME) run bench
