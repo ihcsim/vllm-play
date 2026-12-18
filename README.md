@@ -7,7 +7,6 @@ Small project to test vLLM.
 * Docker Engine 29.10.1
 * Docker Compose v5.8.0
 * Enable Docker Engine job extension. See [Compose job documentation here](https://docs.docker.com/compose/how-tos/jobs/#prerequisites)
-* jq
 
 ## Quick Start
 
@@ -16,6 +15,8 @@ and Prometheus for metrics collection:
 
 ```sh
 make compose
+
+docker compose -p vllm ps -a
 ```
 
 Default model is Qwen/Qwen2.5-1.5B-Instruct; can be overridden by setting the
@@ -27,12 +28,16 @@ Wait till the vLLM server is `healthy`:
 docker compose ps --format json | jq .Status
 ```
 
-Send sample queries to the server:
+Send sample queries to confirm server readiness:
 
 ```sh
-make online/curl
+make readiness
+```
 
-make online/stream
+Use streaming inference:
+
+```sh
+make stream
 ```
 
 Run [offline inference](https://docs.vllm.ai/en/latest/getting_started/quickstart/#offline-batched-inference):
@@ -43,6 +48,12 @@ make offline
 
 The offline inference spawns an independent vLLM server and runs a batch of
 queries against it.
+
+Clean up:
+
+```sh
+make down
+```
 
 ## Observability
 
@@ -56,6 +67,8 @@ Benchmark vLLM online serving throughput:
 
 ```sh
 make bench
+
+docker compose -p vllm-bench ps -a
 ```
 
 It launches a vLLM server and runs a benchmark against it. The model can be

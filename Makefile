@@ -27,32 +27,11 @@ down:
 readiness:
 	docker compose --project-name $(COMPOSE_PROJECT_NAME) run readiness
 
-online/stream: .env
-	docker run --rm \
-		--cap-add SYS_NICE \
-		--entrypoint=python3 \
-		--env VLLM_CPU_KVCACHE_SPACE=$(VLLM_CPU_KVCACHE_SPACE) \
-		--mount type=bind,source=`pwd`/examples/online,target=/work \
-		--mount type=bind,source=$(HOME)/.cache/huggingface,target=/root/.cache/huggingface \
-		--network $(COMPOSE_PROJECT_NAME)_default \
-		--security-opt seccomp=unconfined \
-		--shm-size=4g \
-		--workdir /work \
-		$(VLLM_IMAGE_NAME):$(VLLM_IMAGE_TAG) \
-		stream.py
+stream: .env
+	docker compose --project-name $(COMPOSE_PROJECT_NAME) run stream
 
 offline: .env
-	docker run --rm \
-		--entrypoint=python3 \
-		--env VLLM_CPU_KVCACHE_SPACE=4 \
-		--mount type=bind,source=`pwd`/examples/offline,target=/work \
-		--mount type=bind,source=$(HOME)/.cache/huggingface,target=/root/.cache/huggingface \
-		--cap-add SYS_NICE \
-		--security-opt seccomp=unconfined \
-		--shm-size=4g \
-		--workdir /work \
-		$(VLLM_IMAGE_NAME):$(VLLM_IMAGE_TAG) \
-		basic.py
+	docker compose --project-name $(COMPOSE_PROJECT_NAME) run offline
 
 bench: .env
 	docker compose --project-name $(COMPOSE_BENCHMARK_PROJECT_NAME) down --remove-orphans bench

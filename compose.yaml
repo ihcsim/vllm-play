@@ -74,3 +74,52 @@ jobs:
         curl -s http://vllm-server:8000/v1/completions -H "Content-Type: application/json" -d '{"model": "${MODEL}","prompt":"San Francisco is a","max_tokens":7,"temperature":0}' | jq .
         curl -s http://vllm-server:8000/v1/chat/completions -H "Content-Type: application/json" -d '{"model": "${MODEL}", "messages": [{"role": "system", "content": "You are a helpful assistant."}, {"role": "user", "content": "Who won the world series in 2020?"}]}'
     image: isim/netutils:latest
+
+  stream:
+    triggers:
+      manual: true
+    cap_add:
+      - SYS_NICE
+    command: stream.py
+    entrypoint: python3
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
+    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+    security_opt:
+      - seccomp=unconfined
+    shm_size: 4g
+    volumes:
+      - type: bind
+        source: ${HOME}/.cache/huggingface
+        target: /root/.cache/huggingface
+        bind:
+          create_host_path: true
+      - type: bind
+        source: examples/online
+        target: /work
+    working_dir: /work
+
+  offline:
+    triggers:
+      manual: true
+    cap_add:
+      - SYS_NICE
+    command: basic.py
+    entrypoint: python3
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
+      VLLM_CPU_KVCACHE_SPACE: 4
+    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+    security_opt:
+      - seccomp=unconfined
+    shm_size: 4g
+    volumes:
+      - type: bind
+        source: ${HOME}/.cache/huggingface
+        target: /root/.cache/huggingface
+        bind:
+          create_host_path: true
+      - type: bind
+        source: examples/offline
+        target: /work
+    working_dir: /work
