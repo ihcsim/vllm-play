@@ -21,20 +21,13 @@ compose: .env
 	docker compose --project-name $(COMPOSE_PROJECT_NAME) up
 
 down:
-	docker compose down --remove-orphans
+	docker compose --project-name $(COMPOSE_PROJECT_NAME) down --remove-orphans
+	docker compose --project-name $(COMPOSE_BENCHMARK_PROJECT_NAME) down --remove-orphans
 
-online/curl:
-	curl -s http://localhost:8000/version | jq
-	curl -s http://localhost:8000/metrics
-	curl -s http://localhost:8000/v1/models | jq
-	curl -s http://localhost:8000/v1/completions \
-		-H "Content-Type: application/json" \
-		-d '{"model": "$(MODEL)","prompt":"San Francisco is a","max_tokens":7,"temperature":0}' | jq . 
-	curl -s http://localhost:8000/v1/chat/completions \
-		-H "Content-Type: application/json" \
-		-d '{"model": "$(MODEL)", "messages": [{"role": "system", "content": "You are a helpful assistant."}, {"role": "user", "content": "Who won the world series in 2020?"}]}' | jq .
+readiness:
+	docker compose --project-name $(COMPOSE_PROJECT_NAME) run readiness
 
-online/stream:
+online/stream: .env
 	docker run --rm \
 		--cap-add SYS_NICE \
 		--entrypoint=python3 \
@@ -48,7 +41,7 @@ online/stream:
 		$(VLLM_IMAGE_NAME):$(VLLM_IMAGE_TAG) \
 		stream.py
 
-offline:
+offline: .env
 	docker run --rm \
 		--entrypoint=python3 \
 		--env VLLM_CPU_KVCACHE_SPACE=4 \
