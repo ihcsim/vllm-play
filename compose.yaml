@@ -41,11 +41,23 @@ services:
     image: ${PROMETHEUS_IMAGE_NAME}:${PROMETHEUS_IMAGE_TAG}
     ports:
       - "9090:9090"
-    volumes:
-      - type: bind
-        source: ./prometheus.yml
+    configs:
+      - source: prometheus
         target: /etc/prometheus/prometheus.yml
 
+configs:
+  prometheus:
+    content: |
+      global:
+        scrape_interval: 15s # shorter interval better for benchmarking
+        scrape_timeout: 10s
+        evaluation_interval: 60s
+      scrape_configs:
+        - job_name: vllm-server
+          metrics_path: /metrics
+          scheme: http
+          static_configs:
+            - targets: ["vllm-server:8000"]
 jobs:
   bench:
     triggers:
