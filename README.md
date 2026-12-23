@@ -76,6 +76,20 @@ overridden by setting the `MODEL` environment variable.
 
 The benchmark result is written to the hosts `./results` directory.
 
+## Kubernetes
+
+Create a new `kind` cluster:
+
+```sh
+make kind
+```
+
+Deploy the vLLM server CPU image:
+
+```sh
+make k8s/deploy
+```
+
 ## LICENSE
 
 See [LICENSE](LICENSE) for details.
