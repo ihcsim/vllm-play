@@ -49,3 +49,12 @@ k8s/deploy:
 k8s/clean:
 	kubectl -n $(KIND_VLLM_NAMESPACE) delete -f k8s/deploy.yaml
 	kubectl delete ns $(KIND_VLLM_NAMESPACE)
+
+k8s/kinf:
+	kubectl -n $(KIND_VLLM_NAMESPACE) apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
+	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i gateway-crds oci://ghcr.io/buoyantio/charts/gateway-crds --devel
+	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i gateway oci://ghcr.io/buoyantio/charts/gateway --devel --wait
+	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds --devel
+	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference oci://cr.kinference.ai/kinference-ai/charts/kinference \
+		--set extension.enabled=true \
+	  --devel --wait
