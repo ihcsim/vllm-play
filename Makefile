@@ -9,7 +9,7 @@ PROMETHEUS_IMAGE_TAG ?= latest
 COMPOSE_PROJECT_NAME ?= vllm
 
 KIND_CLUSTER_NAME ?= vllm
-KIND_VLLM_NAMESPACE ?= vllm-play
+VLLM_NAMESPACE ?= vllm-play
 
 GWAPI_VERSION ?= 1.5.1
 
@@ -42,13 +42,8 @@ bench: .env down
 kind:
 	kind create cluster --name $(KIND_CLUSTER_NAME) --config kind.yaml
 
-k8s/deploy:
-	kubectl create ns $(KIND_VLLM_NAMESPACE) || true
-	kubectl -n $(KIND_VLLM_NAMESPACE) apply -f k8s/deploy.yaml
-
 k8s/clean:
-	kubectl -n $(KIND_VLLM_NAMESPACE) delete -f k8s/deploy.yaml
-	kubectl delete ns $(KIND_VLLM_NAMESPACE)
+	kubectl delete ns $(VLLM_NAMESPACE)
 
 k8s/kinf:
 	kubectl -n $(KIND_VLLM_NAMESPACE) apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
@@ -56,5 +51,11 @@ k8s/kinf:
 	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i gateway oci://ghcr.io/buoyantio/charts/gateway --devel --wait
 	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds --devel
 	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference oci://cr.kinference.ai/kinference-ai/charts/kinference \
+k8s/ns:
+	kubectl create ns $(VLLM_NAMESPACE) || true
+
+k8s/qwen-vllm: k8s/ns
+	kubectl -n $(VLLM_NAMESPACE) apply -f k8s/vllm/qwen-vllm.yaml
+
 		--set extension.enabled=true \
 	  --devel --wait
