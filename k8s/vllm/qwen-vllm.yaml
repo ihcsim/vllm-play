@@ -44,6 +44,8 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: qwen-vllm
+  strategy:
+    type: Recreate
   template:
     metadata:
       labels:
@@ -60,6 +62,7 @@ spec:
               --block-size 32 \
               --dtype bfloat16 \
               --enable-prompt-tokens-details \
+              --enable-scale-out \
               --kv-cache-memory-bytes 2G \
               --kv-events-config '{"enable_kv_cache_events":true,"publisher":"zmq","endpoint":"tcp://*:5557","replay_endpoint":"tcp://*:5558","topic":"kv@"}' \
               --served-model-name qwen-simple
