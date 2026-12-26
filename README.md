@@ -8,11 +8,12 @@ and Kubernetes.
 * [Prerequisites](#prerequisites)
   * [Docker Setup](#docker-setup)
   * [K8s Setup](#k8s-setup)
-* [Quick Start](#quick-start)
-* [Observability](#observability)
-* [Benchmark](#benchmark)
-* [Kubernetes](#kubernetes)
+* [Quick Start with Docker Compose](#quick-start-with-docker-compose)
+  * [Observability](#observability)
+  * [Benchmark](#benchmark)
+* [Quick Start with KinD](#quick-start-with-kind)
   * [kinference](#kinference)
+  * [Observability](#observability-1)
   * [Clean up](#clean-up)
 * [LICENSE](#license)
 
@@ -31,7 +32,7 @@ and Kubernetes.
 * [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl)
 * [Helm v4.3.3](https://helm.sh/)
 
-## Quick Start
+## Quick Start with Docker Compose
 
 Start the vLLM server for [online serving](https://docs.vllm.ai/en/latest/getting_started/quickstart/#online-serving)
 and Prometheus for metrics collection, then list the containers:
@@ -79,13 +80,13 @@ Clean up:
 make down
 ```
 
-## Observability
+### Observability
 
 The Prometheus console is at <http://localhost:9090>. The `vllm-server` target
 should show as healthy on the Targets page. See [METRICS.md](METRICS.md) for the
 metrics vLLM exposes.
 
-## Benchmark
+### Benchmark
 
 Benchmark vLLM online serving throughput:
 
@@ -100,19 +101,33 @@ against it. Override the model with the `MODEL` environment variable.
 
 Results are written to `./results` on the host.
 
-## Kubernetes
+## Quick Start with KinD
 
-Create a new `kind` cluster:
+Create a new KinD cluster:
 
 ```sh
 make k8s/kind
 ```
+
+Deploy kube-prometheus-stack for metrics collection:
+
+```sh
+make k8s/kube-prometheus-stack
+```
+
+Run this before `make k8s/qwen-vllm` and `make k8s/kinf`. It installs the
+Prometheus Operator CRDs that the vLLM `ServiceMonitor` and the kinference
+`PodMonitor` need.
 
 Deploy the vLLM CPU image with the ZMQ KV-event publisher enabled:
 
 ```sh
 make k8s/qwen-vllm
 ```
+
+`make k8s/qwen-vllm` applies a `ServiceMonitor`([k8s/vllm/service-monitor.yaml](k8s/vllm/service-monitor.yaml))
+that selects the `qwen-vllm` service and scrapes `/metrics` on its `http` port.
+See [METRICS.md](METRICS.md) for the metrics vLLM exposes.
 
 ### kinference
 
@@ -122,6 +137,9 @@ Install the Gateway API CRDs, the Buoyant gateway and [kinference](https://kinfe
 make k8s/kinf
 ```
 
+Kinference is deployed with `podMonitor.enabled=true` and
+`grafanaDashboard.enabled=true`.
+
 Deploy the kinference worker set, inference pool, gateway and route to the vLLM
 server:
 
@@ -129,11 +147,36 @@ server:
 make k8s/kinf-qwen-vllm
 ```
 
-Port-forward the gateway and send a chat request to the inference pool:
+Port-forward to the gateway and send a chat request to the inference pool:
 
 ```sh
 kubectl -n vllm-play port-forward svc/kinference-gw-gatewayd 8080
+
 curl -d '{"model":"qwen-simple", "messages":[{"role":"user","content":"hello world"}]}' -H 'content-type: application/json' localhost:8080/v1/chat/completions
+```
+
+### Observability
+
+Port-forward to the Prometheus console:
+
+```sh
+kubectl -n vllm-play port-forward svc/kube-prometheus-stack-prometheus 9090
+```
+
+The Prometheus console is at <http://localhost:9090>. The `qwen-vllm` service
+should show as healthy on the Targets page.
+
+Port-forward to the Grafana dashboard:
+
+```sh
+kubectl -n vllm-play port-forward svc/kube-prometheus-stack-grafana 3000:80
+```
+
+The Grafana dashboard is available at <http://localhost:3000>. The default
+username is `admin`. Get the password with:
+
+```sh
+kubectl -n vllm-play get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d;echo
 ```
 
 ### Clean up

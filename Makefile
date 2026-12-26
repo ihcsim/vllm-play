@@ -52,7 +52,7 @@ k8s/ns:
 	kubectl create ns $(VLLM_NAMESPACE) || true
 
 k8s/qwen-vllm: k8s/ns
-	kubectl -n $(VLLM_NAMESPACE) apply -f k8s/vllm/qwen-vllm.yaml
+	kubectl -n $(VLLM_NAMESPACE) apply -Rf k8s/vllm/
 
 k8s/gwapi: k8s/ns
 	kubectl -n $(VLLM_NAMESPACE) apply --server-side --force-conflicts \
@@ -67,8 +67,18 @@ k8s/kinf: k8s/gwapi
 		kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds
 	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace --devel --wait \
 		--set extension.enabled=true \
+		--set podMonitor.enabled=true \
+		--set grafanaDashboard.enabled=true \
 		kinference oci://cr.kinference.ai/kinference-ai/charts/kinference
 
 k8s/kinf-qwen-vllm: k8s/ns
 	kubectl -n $(VLLM_NAMESPACE) apply -Rf k8s/kinf/
 	kubectl -n $(VLLM_NAMESPACE) get iws,infpool,gateway,httproute
+
+k8s/kube-prometheus-stack:
+	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace \
+		--set grafana.sidecar.dashboards.searchNamespace=ALL \
+		--set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false \
+		--set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
+		--wait \
+		kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
