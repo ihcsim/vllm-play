@@ -54,14 +54,20 @@ k8s/ns:
 k8s/qwen-vllm: k8s/ns
 	kubectl -n $(VLLM_NAMESPACE) apply -f k8s/vllm/qwen-vllm.yaml
 
-k8s/kinf: k8s/ns
-	kubectl -n $(VLLM_NAMESPACE) apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
-	helm -n $(VLLM_NAMESPACE) upgrade -i gateway-crds oci://ghcr.io/buoyantio/charts/gateway-crds --devel
-	helm -n $(VLLM_NAMESPACE) upgrade -i gateway oci://ghcr.io/buoyantio/charts/gateway --devel --wait
-	helm -n $(VLLM_NAMESPACE) upgrade -i kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds --devel
-	helm -n $(VLLM_NAMESPACE) upgrade -i kinference oci://cr.kinference.ai/kinference-ai/charts/kinference \
+k8s/gwapi: k8s/ns
+	kubectl -n $(VLLM_NAMESPACE) apply --server-side --force-conflicts \
+		-f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
+
+k8s/kinf: k8s/gwapi
+	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace --devel \
+		gateway-crds oci://ghcr.io/buoyantio/charts/gateway-crds
+	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace --devel --wait \
+		gateway oci://ghcr.io/buoyantio/charts/gateway
+	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace --devel \
+		kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds
+	helm -n $(VLLM_NAMESPACE) upgrade -i --create-namespace --devel --wait \
 		--set extension.enabled=true \
-	  --devel --wait
+		kinference oci://cr.kinference.ai/kinference-ai/charts/kinference
 
 k8s/kinf-qwen-vllm: k8s/ns
 	kubectl -n $(VLLM_NAMESPACE) apply -Rf k8s/kinf/
