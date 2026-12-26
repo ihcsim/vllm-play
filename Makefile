@@ -6,9 +6,9 @@ MODEL ?= Qwen/Qwen2.5-1.5B-Instruct
 PROMETHEUS_IMAGE_NAME ?= prom/prometheus
 PROMETHEUS_IMAGE_TAG ?= latest
 
-COMPOSE_PROJECT_NAME ?= vllm
+COMPOSE_PROJECT_NAME ?= vllm-play
 
-KIND_CLUSTER_NAME ?= vllm
+KIND_CLUSTER_NAME ?= vllm-play
 VLLM_NAMESPACE ?= vllm-play
 
 GWAPI_VERSION ?= 1.5.1
@@ -39,23 +39,30 @@ offline: .env
 bench: .env down
 	docker compose -p $(COMPOSE_PROJECT_NAME) run bench
 
-kind:
+k8s/kind:
 	kind create cluster --name $(KIND_CLUSTER_NAME) --config kind.yaml
+
+k8s/purge:
+	kind delete cluster --name $(KIND_CLUSTER_NAME)
 
 k8s/clean:
 	kubectl delete ns $(VLLM_NAMESPACE)
 
-k8s/kinf:
-	kubectl -n $(KIND_VLLM_NAMESPACE) apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
-	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i gateway-crds oci://ghcr.io/buoyantio/charts/gateway-crds --devel
-	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i gateway oci://ghcr.io/buoyantio/charts/gateway --devel --wait
-	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds --devel
-	helm -n $(KIND_VLLM_NAMESPACE) upgrade -i kinference oci://cr.kinference.ai/kinference-ai/charts/kinference \
 k8s/ns:
 	kubectl create ns $(VLLM_NAMESPACE) || true
 
 k8s/qwen-vllm: k8s/ns
 	kubectl -n $(VLLM_NAMESPACE) apply -f k8s/vllm/qwen-vllm.yaml
 
+k8s/kinf: k8s/ns
+	kubectl -n $(VLLM_NAMESPACE) apply --server-side --force-conflicts -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v$(GWAPI_VERSION)/standard-install.yaml
+	helm -n $(VLLM_NAMESPACE) upgrade -i gateway-crds oci://ghcr.io/buoyantio/charts/gateway-crds --devel
+	helm -n $(VLLM_NAMESPACE) upgrade -i gateway oci://ghcr.io/buoyantio/charts/gateway --devel --wait
+	helm -n $(VLLM_NAMESPACE) upgrade -i kinference-crds oci://cr.kinference.ai/kinference-ai/charts/kinference-crds --devel
+	helm -n $(VLLM_NAMESPACE) upgrade -i kinference oci://cr.kinference.ai/kinference-ai/charts/kinference \
 		--set extension.enabled=true \
 	  --devel --wait
+
+k8s/kinf-qwen-vllm: k8s/ns
+	kubectl -n $(VLLM_NAMESPACE) apply -Rf k8s/kinf/
+	kubectl -n $(VLLM_NAMESPACE) get iws,infpool,gateway,httproute

@@ -1,0 +1,23 @@
+apiVersion: kinference.buoyant.io/v1alpha1
+kind: InferenceWorkerSet
+metadata:
+  name: qwen-vllm
+spec:
+  profile: default
+  kvBlockSize: 32
+  serviceRef:
+    name: qwen-vllm
+    port: http
+  kvEvents:
+    port: kv-pub
+  models:
+    - name: Qwen/Qwen2.5-1.5B-Instruct-AWQ
+      aliases: [qwen-2.5, qwen-simple]
+---
+apiVersion: kinference.buoyant.io/v1alpha1
+kind: InferencePool
+metadata:
+  name: qwen-vllm
+spec:
+  destinations:
+    - { kind: InferenceWorkerSet, name: qwen-vllm }

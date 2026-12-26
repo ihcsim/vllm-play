@@ -21,6 +21,10 @@ spec:
     - protocol: TCP
       port: 8000
       targetPort: 8000
+      name: http
+    - protocol: TCP
+      port: 5557
+      name: kv-pub
   type: ClusterIP
 ---
 apiVersion: v1
@@ -52,7 +56,7 @@ spec:
             - "/bin/sh"
             - "-c"
             - |
-              vllm serve Qwen/Qwen2.5-1.5B-Instruct \
+              vllm serve Qwen/Qwen2.5-1.5B-Instruct-AWQ \
               --block-size 32 \
               --dtype bfloat16 \
               --enable-prompt-tokens-details \
@@ -81,6 +85,7 @@ spec:
           resources:
             requests:
               memory: 2Gi
+              cpu: "2"
           ports:
             - containerPort: 8000
           volumeMounts:
