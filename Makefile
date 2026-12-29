@@ -1,12 +1,15 @@
-COMPUTE_TYPE ?= cpu
 COMPOSE_PROJECT_NAME ?= vllm-play
+unexport COMPOSE_PROFILES
+
+COMPUTE_TYPE ?= cpu
+$(if $(filter $(COMPUTE_TYPE),cpu gpu),,$(error COMPUTE_TYPE must be cpu or gpu, got '$(COMPUTE_TYPE)'))
 
 ifeq ($(strip $(VLLM_IMAGE_NAME)),)
-	ifneq (,$(findstring gpu,$(COMPUTE_TYPE)))
-		VLLM_IMAGE_NAME = vllm/vllm-openai
-	else
-		VLLM_IMAGE_NAME = vllm/vllm-openai-cpu
-	endif
+ifeq ($(COMPUTE_TYPE),gpu)
+VLLM_IMAGE_NAME = vllm/vllm-openai
+else
+VLLM_IMAGE_NAME = vllm/vllm-openai-cpu
+endif
 endif
 
 VLLM_IMAGE_TAG ?= latest-x86_64
@@ -22,6 +25,7 @@ VLLM_NAMESPACE ?= vllm-play
 GWAPI_VERSION ?= 1.5.1
 
 .PHONY: .env
+.NOTPARALLEL:
 
 .env:
 	echo -n "COMPOSE_PROFILES=$(COMPUTE_TYPE)\n\
@@ -32,7 +36,7 @@ MODEL=$(MODEL)\n\
 PROMETHEUS_IMAGE_NAME=$(PROMETHEUS_IMAGE_NAME)\n\
 PROMETHEUS_IMAGE_TAG=$(PROMETHEUS_IMAGE_TAG)" > .env
 
-compose: .env
+compose: down .env
 	docker compose -p $(COMPOSE_PROJECT_NAME) up
 
 ps:
@@ -42,16 +46,16 @@ down:
 	docker compose -p $(COMPOSE_PROJECT_NAME) down --remove-orphans
 
 readiness:
-	docker compose -p $(COMPOSE_PROJECT_NAME) run readiness
+	docker compose -p $(COMPOSE_PROJECT_NAME) run --rm readiness
 
 stream:
-	docker compose -p $(COMPOSE_PROJECT_NAME) run stream
+	docker compose -p $(COMPOSE_PROJECT_NAME) run --rm stream
 
-offline: .env
-	docker compose -p $(COMPOSE_PROJECT_NAME)-offline run offline-$(COMPUTE_TYPE)
+offline: down .env
+	docker compose -p $(COMPOSE_PROJECT_NAME) run --rm offline-$(COMPUTE_TYPE)
 
-bench: .env
-	docker compose -p $(COMPOSE_PROJECT_NAME)-bench run bench-$(COMPUTE_TYPE)
+bench: down .env
+	docker compose -p $(COMPOSE_PROJECT_NAME) run --rm bench-$(COMPUTE_TYPE)
 
 k8s/kind:
 	kind create cluster --name $(KIND_CLUSTER_NAME) --config kind.yaml

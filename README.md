@@ -7,6 +7,7 @@ Compose and Kubernetes.
 
 * [Prerequisites](#prerequisites)
   * [Docker Setup](#docker-setup)
+  * [GPU Setup](#gpu-setup)
   * [K8s Setup](#k8s-setup)
 * [Quick Start with Docker Compose](#quick-start-with-docker-compose)
   * [Observability](#observability)
@@ -26,10 +27,15 @@ These setups are tested on AWS with the following EC2 types:
 
 ### Docker Setup
 
-* Docker Engine 29.10.1
-* Docker Compose v5.8.0
+* [Docker Engine 29.10.1](https://docs.docker.com/engine/)
+* [Docker Compose v5.8.0](https://docs.docker.com/compose/)
 * The Docker Engine job extension must be enabled. See the
   [Compose job documentation](https://docs.docker.com/compose/how-tos/jobs/#prerequisites).
+
+### GPU Setup
+
+GPU runs need the NVIDIA driver and the NVIDIA Container Toolkit. See
+[GPU.md](GPU.md) for the steps on Ubuntu 24.04.
 
 ### K8s Setup
 
@@ -39,14 +45,21 @@ These setups are tested on AWS with the following EC2 types:
 
 ## Quick Start with Docker Compose
 
-Set the `COMPOSE_PROFILES` environment variable to either `cpu` or `gpu` depending
-on your hardware. If not set, the default is `cpu`.
+Set the `COMPUTE_TYPE` make variable to either `cpu` or `gpu` depending on your
+hardware. The default is `cpu`. It selects the image (`vllm/vllm-openai-cpu` or
+`vllm/vllm-openai`) and is written to `.env` as `COMPOSE_PROFILES`. The Makefile
+unexports `COMPOSE_PROFILES`, so a value set in your shell is ignored by make
+targets.
+
+Other default configurations are written to `.env` by Make targets.
 
 Start the vLLM server for [online serving](https://docs.vllm.ai/en/latest/getting_started/quickstart/#online-serving)
 and Prometheus for metrics collection, then list the containers:
 
 ```sh
-make compose
+make compose [COMPUTE_TYPE=cpu|gpu]
+
+make ps
 ```
 
 The default model is `Qwen/Qwen2.5-1.5B-Instruct`. Override it with the `MODEL`
@@ -74,11 +87,14 @@ make stream
 Run [offline inference](https://docs.vllm.ai/en/latest/getting_started/quickstart/#offline-batched-inference):
 
 ```sh
-make offline
+make offline [COMPUTE_TYPE=cpu|gpu]
 ```
 
 Offline inference does not use the running server. It loads its own vLLM engine
-in a separate container and runs a batch of prompts through it.
+in a separate container and runs a batch of prompts through it. The model is
+`facebook/opt-125m`, set in [examples/offline-basic.py](examples/offline-basic.py);
+`MODEL` does not apply. It stops the running stack first, because a GPU offline
+run needs the GPU to itself.
 
 Clean up:
 
@@ -97,15 +113,15 @@ metrics vLLM exposes.
 Benchmark vLLM online serving throughput:
 
 ```sh
-make bench
+make bench [COMPUTE_TYPE=cpu|gpu]
 
-docker compose -p vllm-play ps -a
+make ps
 ```
 
-This stops any running stack, starts a vLLM server and runs `vllm bench serve`
-against it. Override the model with the `MODEL` environment variable.
-
-Results are written to `./results` on the host.
+This stops the running stack, starts `vllm-server-<type>`, waits until it is
+healthy, then runs `vllm bench serve` against it. Override the model with the
+`MODEL` environment variable. Results are written to `./results` on the host.
+Clean up with `make down`.
 
 ## Quick Start with KinD
 
@@ -124,6 +140,8 @@ make k8s/kube-prometheus-stack
 Run this before `make k8s/qwen-vllm` and `make k8s/kinf`. It installs the
 Prometheus Operator CRDs that the vLLM `ServiceMonitor` and the kinference
 `PodMonitor` need.
+
+GPU is supported with Docker Compose only for now.
 
 Deploy the vLLM CPU image with the ZMQ KV-event publisher enabled:
 

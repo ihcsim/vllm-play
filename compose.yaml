@@ -1,5 +1,4 @@
 x-container-spec: &container-spec
-  container_name: vllm-server
   cap_add:
     - SYS_NICE
   command: ${MODEL} --kv-cache-memory-bytes ${VLLM_KVCACHE_SPACE} --dtype bfloat16
@@ -24,6 +23,9 @@ x-container-spec: &container-spec
     retries: 3
     start_period: 120s
     start_interval: 10s
+  networks:
+    default:
+      aliases: [vllm-server]
   volumes:
     - type: bind
       source: ${HOME}/.cache/huggingface
@@ -118,9 +120,6 @@ jobs:
     depends_on:
       vllm-server-gpu:
         condition: service_healthy
-    gpus:
-      - driver: nvidia
-        count: all
     <<: *bench-spec
 
   readiness:
@@ -144,11 +143,16 @@ jobs:
   offline-cpu:
     profiles: ["cpu"]
     command: offline-basic.py
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
+      VLLM_CPU_KVCACHE_SPACE: 4
     <<: *job-spec
 
   offline-gpu:
     profiles: ["gpu"]
     command: offline-basic.py
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
     gpus:
       - driver: nvidia
         count: all
