@@ -1,8 +1,8 @@
-COMPOSE_PROFILES ?= cpu
+COMPUTE_TYPE ?= cpu
 COMPOSE_PROJECT_NAME ?= vllm-play
 
 ifeq ($(strip $(VLLM_IMAGE_NAME)),)
-	ifneq (,$(findstring gpu,$(COMPOSE_PROFILES)))
+	ifneq (,$(findstring gpu,$(COMPUTE_TYPE)))
 		VLLM_IMAGE_NAME = vllm/vllm-openai
 	else
 		VLLM_IMAGE_NAME = vllm/vllm-openai-cpu
@@ -24,7 +24,7 @@ GWAPI_VERSION ?= 1.5.1
 .PHONY: .env
 
 .env:
-	echo -n "COMPOSE_PROFILES=$(COMPOSE_PROFILES)\n\
+	echo -n "COMPOSE_PROFILES=$(COMPUTE_TYPE)\n\
 VLLM_IMAGE_NAME=$(VLLM_IMAGE_NAME)\n\
 VLLM_IMAGE_TAG=$(VLLM_IMAGE_TAG)\n\
 VLLM_KVCACHE_SPACE=$(VLLM_KVCACHE_SPACE)\n\
@@ -34,6 +34,8 @@ PROMETHEUS_IMAGE_TAG=$(PROMETHEUS_IMAGE_TAG)" > .env
 
 compose: .env
 	docker compose -p $(COMPOSE_PROJECT_NAME) up
+
+ps:
 	docker compose -p $(COMPOSE_PROJECT_NAME) ps -a
 
 down:
@@ -46,10 +48,10 @@ stream:
 	docker compose -p $(COMPOSE_PROJECT_NAME) run stream
 
 offline: .env
-	docker compose -p $(COMPOSE_PROJECT_NAME) run offline
+	docker compose -p $(COMPOSE_PROJECT_NAME)-offline run offline-$(COMPUTE_TYPE)
 
-bench: .env down
-	docker compose -p $(COMPOSE_PROJECT_NAME) run bench
+bench: .env
+	docker compose -p $(COMPOSE_PROJECT_NAME)-bench run bench-$(COMPUTE_TYPE)
 
 k8s/kind:
 	kind create cluster --name $(KIND_CLUSTER_NAME) --config kind.yaml

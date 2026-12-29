@@ -31,6 +31,38 @@ x-container-spec: &container-spec
       bind:
         create_host_path: true
 
+x-job-spec: &job-spec
+  triggers:
+    manual: true
+  cap_add:
+    - SYS_NICE
+  entrypoint: python3
+  image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+  security_opt:
+    - seccomp=unconfined
+  shm_size: 4g
+  volumes:
+    - type: bind
+      source: ${HOME}/.cache/huggingface
+      target: /root/.cache/huggingface
+      bind:
+        create_host_path: true
+    - type: bind
+      source: examples
+      target: /work
+  working_dir: /work
+
+x-bench-spec: &bench-spec
+  triggers:
+    manual: true
+  command: bench serve --model ${MODEL} --host vllm-server --port 8000 --dataset-name random --random-input-len 512 --random-output-len 128 --num-prompts 100 --max-concurrency 4 --percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 50,95,99 --save-result --result-dir /results
+  entrypoint: vllm
+  image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+  volumes:
+    - type: bind
+      source: ./results
+      target: /results
+
 services:
   vllm-server-cpu:
     profiles: ["cpu"]
@@ -74,18 +106,22 @@ configs:
           static_configs:
             - targets: ["vllm-server:8000"]
 jobs:
-  bench:
-    triggers:
-      manual: true
-    command: bench serve --model ${MODEL} --host vllm-server --port 8000 --dataset-name random --random-input-len 512 --random-output-len 128 --num-prompts 100 --max-concurrency 4 --percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 50,95,99 --save-result --result-dir /results
+  bench-cpu:
+    profiles: ["cpu"]
     depends_on:
-      - "vllm-server-${COMPOSE_PROFILES}"
-    entrypoint: vllm
-    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
-    volumes:
-      - type: bind
-        source: ./results
-        target: /results
+      vllm-server-cpu:
+        condition: service_healthy
+    <<: *bench-spec
+
+  bench-gpu:
+    profiles: ["gpu"]
+    depends_on:
+      vllm-server-gpu:
+        condition: service_healthy
+    gpus:
+      - driver: nvidia
+        count: all
+    <<: *bench-spec
 
   readiness:
     triggers:
@@ -102,50 +138,18 @@ jobs:
     image: isim/netutils:latest
 
   stream:
-    triggers:
-      manual: true
-    cap_add:
-      - SYS_NICE
     command: stream.py
-    entrypoint: python3
-    environment:
-      HF_TOKEN: ${HF_TOKEN}
-    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
-    security_opt:
-      - seccomp=unconfined
-    shm_size: 4g
-    volumes:
-      - type: bind
-        source: ${HOME}/.cache/huggingface
-        target: /root/.cache/huggingface
-        bind:
-          create_host_path: true
-      - type: bind
-        source: examples/online
-        target: /work
-    working_dir: /work
+    <<: *job-spec
 
-  offline:
-    triggers:
-      manual: true
-    cap_add:
-      - SYS_NICE
-    command: basic.py
-    entrypoint: python3
-    environment:
-      HF_TOKEN: ${HF_TOKEN}
-      VLLM_CPU_KVCACHE_SPACE: 4
-    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
-    security_opt:
-      - seccomp=unconfined
-    shm_size: 4g
-    volumes:
-      - type: bind
-        source: ${HOME}/.cache/huggingface
-        target: /root/.cache/huggingface
-        bind:
-          create_host_path: true
-      - type: bind
-        source: examples/offline
-        target: /work
-    working_dir: /work
+  offline-cpu:
+    profiles: ["cpu"]
+    command: offline-basic.py
+    <<: *job-spec
+
+  offline-gpu:
+    profiles: ["gpu"]
+    command: offline-basic.py
+    gpus:
+      - driver: nvidia
+        count: all
+    <<: *job-spec
