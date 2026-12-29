@@ -1,7 +1,7 @@
 # vllm-play
 
-A small project for trying out vLLM and Kinference on CPU, with Docker Compose
-and Kubernetes.
+A small project for trying out vLLM and Kinference on CPU and GPU, with Docker
+Compose and Kubernetes.
 
 ## Table of Contents
 
@@ -19,6 +19,11 @@ and Kubernetes.
 
 ## Prerequisites
 
+These setups are tested on AWS with the following EC2 types:
+
+* `c7i.2xlarge` for CPU
+* `g6.xlarge` for GPU
+
 ### Docker Setup
 
 * Docker Engine 29.10.1
@@ -34,13 +39,14 @@ and Kubernetes.
 
 ## Quick Start with Docker Compose
 
+Set the `COMPOSE_PROFILES` environment variable to either `cpu` or `gpu` depending
+on your hardware. If not set, the default is `cpu`.
+
 Start the vLLM server for [online serving](https://docs.vllm.ai/en/latest/getting_started/quickstart/#online-serving)
 and Prometheus for metrics collection, then list the containers:
 
 ```sh
 make compose
-
-docker compose -p vllm-play ps -a
 ```
 
 The default model is `Qwen/Qwen2.5-1.5B-Instruct`. Override it with the `MODEL`

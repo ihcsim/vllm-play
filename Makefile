@@ -1,28 +1,40 @@
-VLLM_IMAGE_NAME ?= vllm/vllm-openai-cpu
+COMPOSE_PROFILES ?= cpu
+COMPOSE_PROJECT_NAME ?= vllm-play
+
+ifeq ($(strip $(VLLM_IMAGE_NAME)),)
+	ifneq (,$(findstring gpu,$(COMPOSE_PROFILES)))
+		VLLM_IMAGE_NAME = vllm/vllm-openai
+	else
+		VLLM_IMAGE_NAME = vllm/vllm-openai-cpu
+	endif
+endif
+
 VLLM_IMAGE_TAG ?= latest-x86_64
-VLLM_CPU_KVCACHE_SPACE ?= 4G
+VLLM_KVCACHE_SPACE ?= 4G
 MODEL ?= Qwen/Qwen2.5-1.5B-Instruct
 
 PROMETHEUS_IMAGE_NAME ?= prom/prometheus
 PROMETHEUS_IMAGE_TAG ?= latest
-
-COMPOSE_PROJECT_NAME ?= vllm-play
 
 KIND_CLUSTER_NAME ?= vllm-play
 VLLM_NAMESPACE ?= vllm-play
 
 GWAPI_VERSION ?= 1.5.1
 
+.PHONY: .env
+
 .env:
-	echo -n "VLLM_IMAGE_NAME=$(VLLM_IMAGE_NAME)\n\
+	echo -n "COMPOSE_PROFILES=$(COMPOSE_PROFILES)\n\
+VLLM_IMAGE_NAME=$(VLLM_IMAGE_NAME)\n\
 VLLM_IMAGE_TAG=$(VLLM_IMAGE_TAG)\n\
-VLLM_CPU_KVCACHE_SPACE=$(VLLM_CPU_KVCACHE_SPACE)\n\
+VLLM_KVCACHE_SPACE=$(VLLM_KVCACHE_SPACE)\n\
 MODEL=$(MODEL)\n\
 PROMETHEUS_IMAGE_NAME=$(PROMETHEUS_IMAGE_NAME)\n\
 PROMETHEUS_IMAGE_TAG=$(PROMETHEUS_IMAGE_TAG)" > .env
 
 compose: .env
 	docker compose -p $(COMPOSE_PROJECT_NAME) up
+	docker compose -p $(COMPOSE_PROJECT_NAME) ps -a
 
 down:
 	docker compose -p $(COMPOSE_PROJECT_NAME) down --remove-orphans
@@ -30,7 +42,7 @@ down:
 readiness:
 	docker compose -p $(COMPOSE_PROJECT_NAME) run readiness
 
-stream: .env
+stream:
 	docker compose -p $(COMPOSE_PROJECT_NAME) run stream
 
 offline: .env

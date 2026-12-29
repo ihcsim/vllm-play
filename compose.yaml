@@ -1,36 +1,51 @@
+x-container-spec: &container-spec
+  container_name: vllm-server
+  cap_add:
+    - SYS_NICE
+  command: ${MODEL} --kv-cache-memory-bytes ${VLLM_KVCACHE_SPACE} --dtype bfloat16
+  environment:
+    HF_TOKEN: ${HF_TOKEN}
+  image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
+  ports:
+    - "8000"
+  security_opt:
+    - seccomp=unconfined
+  shm_size: 4g
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "python3",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+      ]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 120s
+    start_interval: 10s
+  volumes:
+    - type: bind
+      source: ${HOME}/.cache/huggingface
+      target: /root/.cache/huggingface
+      bind:
+        create_host_path: true
+
 services:
-  vllm-server:
-    container_name: vllm-server
-    cap_add:
-      - SYS_NICE
-    command: ${MODEL} --kv-cache-memory-bytes ${VLLM_CPU_KVCACHE_SPACE} --dtype bfloat16
-    environment:
-      HF_TOKEN: ${HF_TOKEN}
-    image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
-    ports:
-      - "8000"
-    security_opt:
-      - seccomp=unconfined
-    shm_size: 4g
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python3",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s
-      start_interval: 10s
-    volumes:
-      - type: bind
-        source: ${HOME}/.cache/huggingface
-        target: /root/.cache/huggingface
-        bind:
-          create_host_path: true
+  vllm-server-cpu:
+    profiles: ["cpu"]
+    <<: *container-spec
+
+  vllm-server-gpu:
+    profiles: ["gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+              count: all
+              driver: nvidia
+    <<: *container-spec
 
   prometheus:
     container_name: prometheus
@@ -64,8 +79,7 @@ jobs:
       manual: true
     command: bench serve --model ${MODEL} --host vllm-server --port 8000 --dataset-name random --random-input-len 512 --random-output-len 128 --num-prompts 100 --max-concurrency 4 --percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 50,95,99 --save-result --result-dir /results
     depends_on:
-      vllm-server:
-        condition: service_healthy
+      - "vllm-server-${COMPOSE_PROFILES}"
     entrypoint: vllm
     image: ${VLLM_IMAGE_NAME}:${VLLM_IMAGE_TAG}
     volumes:
