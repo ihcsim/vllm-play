@@ -123,6 +123,90 @@ healthy, then runs `vllm bench serve` against it. Override the model with the
 `MODEL` environment variable. Results are written to `./results` on the host.
 Clean up with `make down`.
 
+#### Benchmark (CPU)
+
+```
+============ Serving Benchmark Result ============
+Successful requests:                     100       
+Failed requests:                         0         
+Maximum request concurrency:             4         
+Benchmark duration (s):                  429.38    
+Total input tokens:                      51200     
+Total generated tokens:                  12800     
+Request throughput (req/s):              0.23      
+Output token throughput (tok/s):         29.81     
+Peak output token throughput (tok/s):    36.00     
+Peak concurrent requests:                8.00      
+Total token throughput (tok/s):          149.05    
+---------------Time to First Token----------------
+Mean TTFT (ms):                          1551.71   
+Median TTFT (ms):                        1663.39   
+P50 TTFT (ms):                           1663.39   
+P95 TTFT (ms):                           2006.13   
+P99 TTFT (ms):                           2866.94   
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          123.00    
+Median TPOT (ms):                        125.09    
+P50 TPOT (ms):                           125.09    
+P95 TPOT (ms):                           126.83    
+P99 TPOT (ms):                           145.29    
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           123.00    
+Median ITL (ms):                         118.71    
+P50 ITL (ms):                            118.71    
+P95 ITL (ms):                            120.01    
+P99 ITL (ms):                            157.09    
+----------------End-to-end Latency----------------
+Mean E2EL (ms):                          17172.52  
+Median E2EL (ms):                        17038.52  
+P50 E2EL (ms):                           17038.52  
+P95 E2EL (ms):                           17511.00  
+P99 E2EL (ms):                           19855.85  
+==================================================
+```
+
+#### Benchmark (GPU)
+
+```
+============ Serving Benchmark Result ============
+Successful requests:                     100       
+Failed requests:                         0         
+Maximum request concurrency:             4         
+Benchmark duration (s):                  46.81     
+Total input tokens:                      51200     
+Total generated tokens:                  12800     
+Request throughput (req/s):              2.14      
+Output token throughput (tok/s):         273.43    
+Peak output token throughput (tok/s):    292.00    
+Peak concurrent requests:                8.00      
+Total token throughput (tok/s):          1367.15   
+---------------Time to First Token----------------
+Mean TTFT (ms):                          100.41    
+Median TTFT (ms):                        120.91    
+P50 TTFT (ms):                           120.91    
+P95 TTFT (ms):                           122.45    
+P99 TTFT (ms):                           126.39    
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          13.95     
+Median TPOT (ms):                        13.81     
+P50 TPOT (ms):                           13.81     
+P95 TPOT (ms):                           14.45     
+P99 TPOT (ms):                           14.46     
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           13.95     
+Median ITL (ms):                         13.78     
+P50 ITL (ms):                            13.78     
+P95 ITL (ms):                            13.98     
+P99 ITL (ms):                            14.59     
+----------------End-to-end Latency----------------
+Mean E2EL (ms):                          1872.16   
+Median E2EL (ms):                        1872.81   
+P50 E2EL (ms):                           1872.81   
+P95 E2EL (ms):                           1877.14   
+P99 E2EL (ms):                           1877.47   
+==================================================
+```
+
 ## Quick Start with KinD
 
 Create a new KinD cluster:
