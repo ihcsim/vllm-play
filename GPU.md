@@ -72,12 +72,12 @@ sudo systemctl restart docker
 Confirm the Docker setup is working correctly:
 
 ```sh
-docker run -v /dev/null:/var/run/nvidia-container-devices/all ubuntu:24.04 nvidia-smi -L
+docker run --rm -v /dev/null:/var/run/nvidia-container-devices/all ubuntu:24.04 nvidia-smi -L
 ```
 
 ## NVIDIA Device Plugin on nvkind
 
-When installing, the device plugin, add the `--set runtimeClassName=nvidia` value
+When installing the device plugin, add the `--set runtimeClassName=nvidia` value
 to the `helm upgrade --install` command.
 
 Pods running on `nvkind` cluster must have their `spec.runtimeClassName` set to
@@ -94,5 +94,5 @@ leaves runc as the default there.
 To confirm the default runtime for containerd on the cluster node:
 
 ```sh
-docker exec vllm-play-worker /bin/bash -c "containerd config dump | grep default_runtime_name"
+docker exec <worker-node-container> /bin/bash -c "containerd config dump | grep default_runtime_name"
 ```

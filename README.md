@@ -46,7 +46,9 @@ GPU runs need the NVIDIA driver and the NVIDIA Container Toolkit. See
 ### nvkind Setup
 
 * [KinD 0.33.0](https://kind.sigs.k8s.io/)
-* [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl) (for `nvkind create cluster` to complete)
+* [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl) (to create `nvkind` cluster)
+* [Golang 1.27](https://go.dev/doc/install)
+* jq
 * `gcc` (to build `nvkind` - see [GPU.md](GPU.md))
 
 ## Quick Start with Docker Compose
@@ -309,12 +311,6 @@ make k8s/purge
 
 ## Quick Start with nvkind
 
-Install `KinD` first, and then `nvkind`:
-
-```sh
-make k8s/nvkind/install
-```
-
 `gcc` is required to build `nvkind`:
 
 ```sh
@@ -325,6 +321,12 @@ Should show `1`:
 
 ```sh
 go env CGO_ENABLED
+```
+
+Install `KinD` first, and then `nvkind`:
+
+```sh
+make k8s/nvkind/install
 ```
 
 Create the cluster:
