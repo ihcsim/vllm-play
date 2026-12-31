@@ -43,6 +43,12 @@ GPU runs need the NVIDIA driver and the NVIDIA Container Toolkit. See
 * [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl)
 * [Helm v4.3.3](https://helm.sh/)
 
+### nvkind Setup
+
+* [KinD 0.33.0](https://kind.sigs.k8s.io/)
+* [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl) (for `nvkind create cluster` to complete)
+* `gcc` (to build `nvkind` - see [GPU.md](GPU.md))
+
 ## Quick Start with Docker Compose
 
 Set the `COMPUTE_TYPE` make variable to either `cpu` or `gpu` depending on your
@@ -296,6 +302,50 @@ make k8s/clean
 ```
 
 Delete the whole `kind` cluster:
+
+```sh
+make k8s/purge
+```
+
+## Quick Start with nvkind
+
+Install `KinD` first, and then `nvkind`:
+
+```sh
+make k8s/nvkind/install
+```
+
+`gcc` is required to build `nvkind`:
+
+```sh
+sudo apt install -y build-essential
+```
+
+Should show `1`:
+
+```sh
+go env CGO_ENABLED
+```
+
+Create the cluster:
+
+```sh
+make k8s/nvkind
+```
+
+Install the GPU device plugin:
+
+```sh
+make k8s/nvkind/device-plugin
+```
+
+Run a single GPU pod to confirm the GPU is available:
+
+```sh
+make k8s/nvkind/gpu-pod
+```
+
+Delete the `nvkind` cluster:
 
 ```sh
 make k8s/purge

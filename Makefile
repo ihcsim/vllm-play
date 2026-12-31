@@ -24,7 +24,7 @@ VLLM_NAMESPACE ?= vllm-play
 
 GWAPI_VERSION ?= 1.5.1
 
-.PHONY: .env
+.PHONY: .env k8s/nvkind
 .NOTPARALLEL:
 
 .env:
@@ -100,3 +100,34 @@ k8s/kube-prometheus-stack:
 		--set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
 		--wait \
 		kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+
+k8s/nvkind/install:
+	go install sigs.k8s.io/kind@latest
+	go install github.com/NVIDIA/nvkind/cmd/nvkind@latest
+
+k8s/nvkind:
+	@command -v kubectl >/dev/null 2>&1 || { echo >&2 "Error: kubectl not found; required to create nvkind cluster"; exit 1; }
+	nvkind cluster create --name $(KIND_CLUSTER_NAME) \
+		--wait 600s \
+		--config-template=k8s/nvkind/one-worker-per-gpu.yaml
+	nvkind cluster list
+	nvkind cluster print-gpus
+
+k8s/nvkind/purge: k8s/purge
+
+k8s/nvkind/device-plugin:
+	helm repo add nvdp https://nvidia.github.io/k8s-device-plugin
+	helm repo update
+	helm -n nvidia upgrade -i --create-namespace --set runtimeClassName=nvidia nvidia-device-plugin nvdp/nvidia-device-plugin
+	kubectl get pod -n nvidia
+	kubectl get nodes -o json | jq -r '.items[] | select(.metadata.name | test("-worker[0-9]*$")) | {name: .metadata.name, "nvidia.com/gpu": .status.allocatable["nvidia.com/gpu"]}'
+
+k8s/nvkind/gpu-pod: k8s/ns
+	pod_name=$$(kubectl -n $(VLLM_NAMESPACE) create -f k8s/nvkind/workload/gpu-pod.yaml -oname) && \
+	kubectl -n $(VLLM_NAMESPACE) wait --for=condition=Ready $$pod_name --timeout=60s && \
+	kubectl -n $(VLLM_NAMESPACE) exec $$pod_name -- /bin/bash -c "echo 'device files present?' && \
+		ls /dev/nvidia* && \
+		echo 'driver library mounted?' && \
+		ls /usr/lib/x86_64-linux-gnu/libcuda* && \
+		echo 'NVIDIA_VISIBLE_DEVICES set by the device plugin?' && \
+		env | grep NVIDIA"
