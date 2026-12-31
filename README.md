@@ -9,13 +9,17 @@ Compose and Kubernetes.
   * [Docker Setup](#docker-setup)
   * [GPU Setup](#gpu-setup)
   * [K8s Setup](#k8s-setup)
+  * [nvkind Setup](#nvkind-setup)
 * [Quick Start with Docker Compose](#quick-start-with-docker-compose)
   * [Observability](#observability)
   * [Benchmark](#benchmark)
+    * [Benchmark (CPU)](#benchmark-cpu)
+    * [Benchmark (GPU)](#benchmark-gpu)
 * [Quick Start with KinD](#quick-start-with-kind)
   * [kinference](#kinference)
   * [Observability](#observability-1)
   * [Clean up](#clean-up)
+* [Quick Start with nvkind](#quick-start-with-nvkind)
 * [LICENSE](#license)
 
 ## Prerequisites
